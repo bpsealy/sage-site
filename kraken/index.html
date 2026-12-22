@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sage Kraken Display</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* Sage green. Override with ?bg=RRGGBB in the URL (no #). */
+    --sage: #254117;
+  }
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+    font-family: "Montserrat", "Segoe UI", system-ui, sans-serif;
+  }
+  #stage {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 100vmin;
+    height: 100vmin;
+    border-radius: 50%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 40%,
+      color-mix(in srgb, var(--sage), white 12%) 0%,
+      var(--sage) 55%,
+      color-mix(in srgb, var(--sage) 70%, black) 100%);
+  }
+  svg#ring {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .track { stroke: rgba(255,255,255,0.14); }
+  .arc   { stroke: #ffffff; stroke-linecap: round; transition: stroke-dashoffset 0.8s ease; }
+
+  /* Large white Sage logo, centered */
+  #logo {
+    position: absolute;
+    left: 50%;
+    top: 19%;
+    width: 56%;
+    transform: translateX(-50%);
+    filter: drop-shadow(0 0.4vmin 1vmin rgba(0,0,0,0.35));
+  }
+
+  /* CPU on the left, GPU on the right, beside the antlers */
+  .side {
+    position: absolute;
+    top: 27%;
+    width: 26%;
+    text-align: center;
+    color: #fff;
+    text-shadow: 0 0.3vmin 1vmin rgba(0,0,0,0.5);
+  }
+  #cpu { left: 8%; }
+  #gpu { right: 8%; }
+  .label {
+    font-size: 3.6vmin;
+    font-weight: 600;
+    letter-spacing: 0.5vmin;
+    opacity: 0.9;
+  }
+  .value {
+    font-size: 9.5vmin;
+    font-weight: 700;
+    line-height: 1.05;
+  }
+  .value small { font-size: 4vmin; vertical-align: top; margin-left: 0.3vmin; }
+  #liq {
+    position: absolute;
+    top: 82%;
+    left: 0;
+    right: 0;
+    text-align: center;
+    color: #fff;
+    font-size: 3.8vmin;
+    font-weight: 600;
+    letter-spacing: 0.4vmin;
+    opacity: 0.9;
+    text-shadow: 0 0.3vmin 1vmin rgba(0,0,0,0.5);
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="ring" viewBox="0 0 100 100">
+    <!-- Left half = CPU, right half = GPU. Both fill from the bottom up. -->
+    <path class="track" d="M 50 96 A 46 46 0 0 1 50 4" fill="none" stroke-width="2.4"/>
+    <path class="track" d="M 50 96 A 46 46 0 0 0 50 4" fill="none" stroke-width="2.4"/>
+    <path id="cpuArc" class="arc" d="M 50 96 A 46 46 0 0 1 50 4" fill="none" stroke-width="2.4"/>
+    <path id="gpuArc" class="arc" d="M 50 96 A 46 46 0 0 0 50 4" fill="none" stroke-width="2.4"/>
+  </svg>
+
+  <img id="logo" src="logo.png" alt="Sage">
+
+  <div class="side" id="cpu">
+    <div class="label">CPU</div>
+    <div class="value"><span id="cpuVal">--</span><small class="u">°F</small></div>
+  </div>
+  <div class="side" id="gpu">
+    <div class="label">GPU</div>
+    <div class="value"><span id="gpuVal">--</span><small class="u">°F</small></div>
+  </div>
+
+  <div id="liq">LIQUID <span id="liqVal">--</span><span class="u">°F</span></div>
+</div>
+
+<script>
+  // URL options: ?unit=c for Celsius, ?bg=RRGGBB to set the background green (no #)
+  const params = new URLSearchParams(location.search);
+  const useC = (params.get("unit") || "").toLowerCase() === "c";
+  const unit = useC ? "°C" : "°F";
+  document.querySelectorAll(".u").forEach(el => el.textContent = unit);
+  const bg = params.get("bg");
+  if (bg && /^[0-9a-fA-F]{6}$/.test(bg)) {
+    document.documentElement.style.setProperty("--sage", "#" + bg);
+  }
+
+  // Ring range in Celsius: empty at 30°C (86°F), full at 90°C (194°F)
+  const GAUGE_MIN = 30, GAUGE_MAX = 90;
+
+  const valid = c => !(c === undefined || c === null || isNaN(c));
+  const fmt = c => valid(c) ? Math.round(useC ? c : c * 9 / 5 + 32) : "--";
+
+  function setArc(id, c) {
+    const el = document.getElementById(id);
+    const len = el.getTotalLength();
+    el.style.strokeDasharray = len;
+    const pct = valid(c) ? Math.min(1, Math.max(0, (c - GAUGE_MIN) / (GAUGE_MAX - GAUGE_MIN))) : 0;
+    el.style.strokeDashoffset = len * (1 - pct);
+  }
+
+  function render(cpuC, gpuC, liqC) {
+    document.getElementById("cpuVal").textContent = fmt(cpuC);
+    document.getElementById("gpuVal").textContent = fmt(gpuC);
+    document.getElementById("liqVal").textContent = fmt(liqC);
+    setArc("cpuArc", cpuC);
+    setArc("gpuArc", gpuC);
+  }
+
+  // NZXT CAM calls this once a second with live data (temperatures in Celsius)
+  window.nzxt = window.nzxt || {};
+  window.nzxt.v1 = window.nzxt.v1 || {};
+  let gotData = false;
+  window.nzxt.v1.onMonitoringDataUpdate = (data) => {
+    gotData = true;
+    const cpu = data.cpus && data.cpus[0];
+    const gpu = data.gpus && (data.gpus.find(g => /nvidia|geforce|rtx/i.test(g.name || "")) || data.gpus[0]);
+    render(cpu && cpu.temperature, gpu && gpu.temperature, data.kraken && data.kraken.liquidTemperature);
+  };
+
+  // Outside CAM (opened in a normal browser), show sample numbers so the layout can be previewed
+  render(undefined, undefined, undefined);
+  setTimeout(() => { if (!gotData) render(48, 52, 32); }, 1500);
+
+  // Full page refresh every 30 minutes, in case the screen ever freezes or loses data
+  setTimeout(() => location.reload(), 30 * 60 * 1000);
+</script>
+</body>
+</html>
