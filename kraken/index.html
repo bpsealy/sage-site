@@ -42,20 +42,29 @@
   .track { stroke: rgba(255,255,255,0.14); }
   .arc   { stroke: #ffffff; stroke-linecap: round; transition: stroke-dashoffset 0.8s ease; }
 
-  /* Large white Sage logo, centered */
-  #logo {
+  /* Antler icon, large and centered */
+  #icon {
     position: absolute;
     left: 50%;
-    top: 19%;
-    width: 56%;
+    top: 13%;
+    height: 47%;
     transform: translateX(-50%);
     filter: drop-shadow(0 0.4vmin 1vmin rgba(0,0,0,0.35));
+  }
+  /* SAGE wordmark, smaller, under the icon */
+  #wordmark {
+    position: absolute;
+    left: 50%;
+    top: 63%;
+    width: 38%;
+    transform: translateX(-50%);
+    filter: drop-shadow(0 0.3vmin 0.8vmin rgba(0,0,0,0.35));
   }
 
   /* CPU on the left, GPU on the right, beside the antlers */
   .side {
     position: absolute;
-    top: 27%;
+    top: 32%;
     width: 26%;
     text-align: center;
     color: #fff;
@@ -100,7 +109,8 @@
     <path id="gpuArc" class="arc" d="M 50 96 A 46 46 0 0 0 50 4" fill="none" stroke-width="2.4"/>
   </svg>
 
-  <img id="logo" src="logo.png" alt="Sage">
+  <img id="icon" src="icon.png" alt="">
+  <img id="wordmark" src="wordmark.png" alt="Sage">
 
   <div class="side" id="cpu">
     <div class="label">CPU</div>
